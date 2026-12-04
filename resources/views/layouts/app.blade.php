@@ -15,7 +15,23 @@
                     <span class="logo-icon" aria-hidden="true">G</span>
                     <span>Глобус</span>
                 </a>
-                <button type="button" id="downloadButton" class="btn download-button">Загрузить</button>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    @auth
+                        <a class="btn btn-outline-light" href="{{ route('users.index') }}">Пользователи</a>
+                        @can('restore-country')
+                            <a class="btn btn-outline-light" href="{{ route('countries.trashed') }}">Корзина</a>
+                        @endcan
+                        <a class="btn btn-outline-light" href="{{ route('profile.edit') }}">Профиль</a>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-light">Выйти</button>
+                        </form>
+                    @else
+                        <a class="btn btn-outline-light" href="{{ route('login') }}">Войти</a>
+                        <a class="btn btn-outline-light" href="{{ route('register') }}">Регистрация</a>
+                    @endauth
+                    <button type="button" id="downloadButton" class="btn download-button">Загрузить</button>
+                </div>
             </div>
         </nav>
     </header>
@@ -24,6 +40,12 @@
         @if (session('success'))
             <div class="alert alert-success" role="alert">{{ session('success') }}</div>
         @endif
+
+        @error('name')
+            @if (request()->routeIs('countries.trashed', 'users.countries', 'users.countries.id'))
+                <div class="alert alert-danger" role="alert">{{ $message }}</div>
+            @endif
+        @enderror
 
         @yield('content')
     </main>

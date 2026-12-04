@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Gate;
 use Normalizer;
 
 class Country extends Model
@@ -102,5 +103,38 @@ class Country extends Model
     {
         return $this->hasMany(HistoricalFact::class);
     }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Country $country) {
+            Gate::authorize('create-country');
+
+            $country->user_id = auth()->id();
+        });
+
+        static::updating(function (Country $country) {
+            abort_if($country->isDirty(['user_id', 'deleted_at']) && !auth()->user()?->is_admin, 403);
+            Gate::authorize('manage-country', $country);
+        });
+
+        static::deleting(function (Country $country) {
+            if ($country->isForceDeleting()) {
+                Gate::authorize('force-delete-country');
+                abort_if($country->getRawOriginal('deleted_at') === null, 403);
+            } else {
+                Gate::authorize('manage-country', $country);
+            }
+        });
+
+        static::restoring(function (Country $country) {
+            Gate::authorize('restore-country');
+            abort_if($country->getRawOriginal('deleted_at') === null, 403);
+        });
+    } 
 }
     

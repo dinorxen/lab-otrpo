@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Country;
+use App\Models\User;
 use Database\Seeders\CountrySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -12,6 +13,13 @@ use Tests\TestCase;
 class CountryFlagTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create());
+    }
 
     private array $fields = [
         'name' => 'Тестовая страна',
@@ -87,6 +95,7 @@ class CountryFlagTest extends TestCase
         $disk->assertExists(['flags/fr.png', 'flags/at.png', 'flags/nl.png', 'flags/jp.png', 'flags/it.png']);
 
         $italy = Country::where('name', 'Италия')->firstOrFail();
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
         $italy->delete();
         $this->seed(CountrySeeder::class);
 

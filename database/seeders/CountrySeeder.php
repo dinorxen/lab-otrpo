@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Country;
+use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -10,6 +11,8 @@ use RuntimeException;
 
 class CountrySeeder extends Seeder
 {
+    use WithoutModelEvents;
+
     public function run(): void
     {
         $countries = [

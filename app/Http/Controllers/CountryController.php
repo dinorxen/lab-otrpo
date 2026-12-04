@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Country;
 use App\Models\HistoricalFact;
 use Closure;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -83,12 +84,15 @@ class CountryController extends Controller
     // Пустая форма добавления
     public function create()
     {
+        Gate::authorize('create-country');
+
         return view('countries.create', ['country' => new Country]);
     }
 
     // Сохранение новой страны
     public function store(Request $request)
     {
+        Gate::authorize('create-country');
         $this->saveCountry($request, new Country);
 
         return redirect()->route('countries.index')
@@ -107,17 +111,17 @@ class CountryController extends Controller
         return view('countries.show', ['country' => $country]);
     }
 
-    // Форма редактирования
     public function edit(Country $country)
     {
+        Gate::authorize('manage-country', $country);
         $country->load(['historicalFacts' => fn ($facts) => $facts->orderBy('year')->orderBy('id')]);
 
         return view('countries.edit', ['country' => $country]);
     }
 
-    // Сохранение изменений
     public function update(Request $request, Country $country)
     {
+        Gate::authorize('manage-country', $country);
         $this->saveCountry($request, $country);
 
         return redirect()->route('countries.index')
@@ -127,6 +131,8 @@ class CountryController extends Controller
     // Удаление (мягкое, благодаря SoftDeletes в модели)
     public function destroy(Country $country)
     {
+        Gate::authorize('manage-country', $country);
+
         $country->delete();
 
         return redirect()->route('countries.index')
@@ -273,5 +279,42 @@ class CountryController extends Controller
         }
 
         return $process->getOutput();
+    }
+
+    public function trashed()
+    {
+        Gate::authorize('restore-country');
+        $countries = Country::onlyTrashed()->with('user')->orderByDesc('deleted_at')->get();
+
+        return view('countries.trashed', compact('countries'));
+    }
+
+    public function restore(int $id)
+    {
+        Gate::authorize('restore-country');
+
+        try {
+            DB::transaction(function () use ($id) {
+                Country::onlyTrashed()->lockForUpdate()->findOrFail($id)->restore();
+            });
+        } catch (UniqueConstraintViolationException) {
+            return back(fallback: route('countries.trashed'))
+                ->withErrors(['name' => self::DUPLICATE_NAME_MESSAGE]);
+        }
+
+        return redirect()->route('countries.trashed')
+            ->with('success', 'Страна восстановлена');
+    }
+
+    public function forceDelete(int $id)
+    {
+        Gate::authorize('force-delete-country');
+
+        DB::transaction(function () use ($id) {
+            Country::onlyTrashed()->lockForUpdate()->findOrFail($id)->forceDelete();
+        });
+
+        return redirect()->route('countries.trashed')
+            ->with('success', 'Страна полностью удалена');
     }
 }

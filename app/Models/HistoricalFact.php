@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 
 class HistoricalFact extends Model
 {
@@ -31,5 +32,19 @@ class HistoricalFact extends Model
     public function country()
     {
         return $this->belongsTo(Country::class);
+    }
+    
+    protected static function booted(): void
+    {
+        $authorize = function (HistoricalFact $fact): void {
+            abort_if($fact->exists && $fact->isDirty('country_id'), 403);
+            $country = $fact->country()->first();
+            abort_unless($country, 403);
+            Gate::authorize('manage-country', $country);
+        };
+
+        static::creating($authorize);
+        static::updating($authorize);
+        static::deleting($authorize);
     }
 }

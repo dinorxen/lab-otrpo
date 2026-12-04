@@ -10,17 +10,20 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\Gate;
 use Throwable;
 
 class HistoricalFactController extends Controller
 {
     public function edit(Country $country, HistoricalFact $historicalFact): View
     {
+        Gate::authorize('manage-country', $country);
         return view('historical-facts.form', ['country' => $country, 'fact' => $historicalFact]);
     }
 
     public function update(Request $request, Country $country, HistoricalFact $historicalFact): RedirectResponse
     {
+        Gate::authorize('manage-country', $country);
         $this->save($request, $historicalFact);
 
         return redirect()->to(route('countries.edit', $country).'#saved-country-facts')
@@ -29,6 +32,7 @@ class HistoricalFactController extends Controller
 
     public function destroy(Country $country, HistoricalFact $historicalFact): RedirectResponse
     {
+        Gate::authorize('manage-country', $country);
         $photoPath = DB::transaction(function () use ($historicalFact) {
             $fact = HistoricalFact::query()->lockForUpdate()->findOrFail($historicalFact->getKey());
             $fact->delete();
