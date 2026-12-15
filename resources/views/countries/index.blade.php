@@ -36,6 +36,13 @@
                                 <a class="text-reset" href="{{ route('countries.show', $country) }}">{{ $country->name }}</a>
                             @endif
                         </h2>
+                        @auth
+                            @if (!isset($owner) && $country->user)
+                                <p class="small mb-2 text-break">
+                                    Автор: <a href="{{ route('users.countries.id', $country->user) }}">{{ $country->user->name }}</a>
+                                </p>
+                            @endif
+                        @endauth
                         <p class="card-text mb-0 pb-4">
                             Форма правления: {{ $country->government_form }}.<br>
                             Площадь: {{ number_format($country->area, 0, ',', ' ') }} км²

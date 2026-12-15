@@ -52,4 +52,19 @@ class User extends Authenticatable
     {
         return $this->hasMany(Country::class);
     }
+
+    public function historicalFacts()
+    {
+        return $this->hasMany(HistoricalFact::class);
+    }
+
+    public function friends()
+    {
+        return $this->belongsToMany(
+            User::class,
+            'friend_user',
+            'user_id',
+            'friend_id'
+        )->using(Friendship::class)->withTimestamps();
+    }
 }

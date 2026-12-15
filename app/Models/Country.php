@@ -117,6 +117,24 @@ class Country extends Model
             $country->user_id = auth()->id();
         });
 
+        static::created(function (Country $country) {
+            Activity::create([
+                'user_id' => $country->user_id,
+                'action' => 'country_created',
+                'country_id' => $country->id,
+            ]);
+        });
+
+        static::updated(function (Country $country) {
+            if ($country->wasChanged($country->getFillable())) {
+                Activity::create([
+                    'user_id' => auth()->id(),
+                    'action' => 'country_updated',
+                    'country_id' => $country->id,
+                ]);
+            }
+        });
+
         static::updating(function (Country $country) {
             abort_if($country->isDirty(['user_id', 'deleted_at']) && !auth()->user()?->is_admin, 403);
             Gate::authorize('manage-country', $country);

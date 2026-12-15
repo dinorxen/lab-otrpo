@@ -20,6 +20,28 @@ class HistoricalFactTest extends TestCase
         $this->actingAs(User::factory()->create());
     }
 
+    public function test_a_visitor_can_add_a_fact_after_signing_in(): void
+    {
+        $country = Country::create([
+            'name' => 'Италия', 'government_form' => 'Республика',
+            'area' => 301340, 'description' => 'Описание Италии.',
+        ]);
+        $this->actingAs(User::factory()->create());
+        $show = route('countries.show', $country);
+        $create = route('countries.historical-facts.create', $country);
+        $store = route('countries.historical-facts.store', $country);
+
+        $this->get($show)->assertOk()->assertSee($create, false);
+        $this->get($show, ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertSee($create, false);
+        $this->get($create)->assertOk()->assertSee('Глобус')->assertSee($store, false)
+            ->assertSee($show.'#historical-facts', false)->assertSee('Добавить факт');
+        $this->post($store, ['year' => 0, 'text' => 'Основание Рима'])->assertSessionHasErrors('year');
+        $response = $this->post($store, ['year' => -753, 'text' => 'Основание Рима']);
+        $anchor = 'fact-'.$country->historicalFacts()->sole()->id;
+        $response->assertRedirect($show.'#'.$anchor);
+        $this->get($show)->assertOk()->assertSee('id="'.$anchor.'"', false)->assertSee('Основание Рима');
+    }
+
     public function test_a_fact_and_its_photo_can_be_managed_from_the_country_edit_page(): void
     {
         $disk = Storage::fake('public');

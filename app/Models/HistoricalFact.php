@@ -34,17 +34,37 @@ class HistoricalFact extends Model
         return $this->belongsTo(Country::class);
     }
     
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
     protected static function booted(): void
     {
-        $authorize = function (HistoricalFact $fact): void {
-            abort_if($fact->exists && $fact->isDirty('country_id'), 403);
-            $country = $fact->country()->first();
-            abort_unless($country, 403);
-            Gate::authorize('manage-country', $country);
-        };
+        static::creating(function (HistoricalFact $fact) {
+            abort_unless(auth()->check(), 403);
 
-        static::creating($authorize);
-        static::updating($authorize);
-        static::deleting($authorize);
+            $fact->user_id = auth()->id();
+        });
+
+        static::created(function (HistoricalFact $fact) {
+            Activity::create([
+                'user_id' => $fact->user_id,
+                'action' => 'fact_added',
+                'country_id' => $fact->country_id,
+                'fact_id' => $fact->id,
+            ]);
+        });
+
+        static::updating(function (HistoricalFact $fact) {
+            Gate::authorize('manage-fact', $fact);
+
+            abort_if($fact->isDirty('user_id'), 403);
+            abort_if($fact->isDirty('country_id'), 403);
+        });
+
+        static::deleting(function (HistoricalFact $fact) {
+            Gate::authorize('manage-fact', $fact);
+        });
     }
 }

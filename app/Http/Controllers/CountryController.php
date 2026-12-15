@@ -76,7 +76,7 @@ class CountryController extends Controller
     // Список всех стран
     public function index()
     {
-        $countries = Country::all();
+        $countries = Country::with('user:id,name')->orderBy('id')->get();
 
         return view('countries.index', ['countries' => $countries]);
     }
@@ -102,13 +102,31 @@ class CountryController extends Controller
     // Страница одной страны. Для модального окна отдаём только блок подробностей
     public function show(Request $request, Country $country)
     {
-        $country->load(['historicalFacts' => fn ($facts) => $facts->orderBy('year')->orderBy('id')]);
+        $country->load([
+            'historicalFacts' => fn ($facts) =>
+                $facts->orderBy('year')->orderBy('id'),
 
-        if ($request->ajax()) {
-            return view('countries._details', ['country' => $country]);
+            'historicalFacts.user'
+        ]);
+
+        $friendIds = collect();
+
+        if (auth()->check()) {
+            $friendIds = auth()->user()
+                ->friends()
+                ->pluck('users.id');
         }
 
-        return view('countries.show', ['country' => $country]);
+        $data = [
+            'country' => $country,
+            'friendIds' => $friendIds
+        ];
+
+        if ($request->ajax()) {
+            return view('countries._details', $data);
+        }
+
+        return view('countries.show', $data);
     }
 
     public function edit(Country $country)
@@ -287,6 +305,46 @@ class CountryController extends Controller
         $countries = Country::onlyTrashed()->with('user')->orderByDesc('deleted_at')->get();
 
         return view('countries.trashed', compact('countries'));
+    }
+
+    public function bulkTrash(Request $request)
+    {
+        $data = $request->validate([
+            'action' => ['required', Rule::in(['restore', 'delete'])],
+            'countries' => ['required', 'array', 'min:1'],
+            'countries.*' => ['required', 'integer', 'distinct'],
+        ], [
+            'countries.required' => 'Выберите хотя бы одну страну.',
+        ]);
+
+        Gate::authorize($data['action'] === 'restore' ? 'restore-country' : 'force-delete-country');
+
+        try {
+            DB::transaction(function () use ($data) {
+                $countries = Country::onlyTrashed()->whereIn('id', $data['countries'])
+                    ->orderBy('id')->lockForUpdate()->get();
+
+                if ($countries->count() !== count($data['countries'])) {
+                    throw ValidationException::withMessages([
+                        'countries' => 'Некоторые выбранные страны уже отсутствуют в корзине.',
+                    ]);
+                }
+
+                foreach ($countries as $country) {
+                    if ($data['action'] === 'restore') {
+                        $country->restore();
+                    } else {
+                        $country->forceDelete();
+                    }
+                }
+            });
+        } catch (UniqueConstraintViolationException) {
+            return back(fallback: route('countries.trashed'))
+                ->withErrors(['countries' => self::DUPLICATE_NAME_MESSAGE]);
+        }
+
+        return redirect()->route('countries.trashed')->with('success',
+            $data['action'] === 'restore' ? 'Выбранные страны восстановлены' : 'Выбранные страны полностью удалены');
     }
 
     public function restore(int $id)

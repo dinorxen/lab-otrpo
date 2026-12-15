@@ -1,48 +1,21 @@
-<section>
-    <header>
-        <h2 class="text-lg font-medium text-gray-900">
-            {{ __('Update Password') }}
-        </h2>
+<section class="account-panel h-100 p-4" aria-labelledby="profile-password-title">
+    <h2 class="h4 mb-3" id="profile-password-title">Смена пароля</h2>
 
-        <p class="mt-1 text-sm text-gray-600">
-            {{ __('Ensure your account is using a long, random password to stay secure.') }}
-        </p>
-    </header>
+    @if (session('status') === 'password-updated')
+        <div class="alert alert-success" role="status">Пароль обновлён.</div>
+    @endif
 
-    <form method="post" action="{{ route('password.update') }}" class="mt-6 space-y-6">
+    <form method="POST" action="{{ route('password.update') }}" class="d-grid gap-3">
         @csrf
-        @method('put')
-
+        @method('PUT')
+        <x-account-input name="current_password" label="Текущий пароль" type="password"
+                         error-bag="updatePassword" autocomplete="current-password" required />
+        <x-account-input id="new-password" name="password" label="Новый пароль" type="password"
+                         error-bag="updatePassword" autocomplete="new-password" required />
+        <x-account-input name="password_confirmation" label="Повторите новый пароль" type="password"
+                         error-bag="updatePassword" autocomplete="new-password" required />
         <div>
-            <x-input-label for="update_password_current_password" :value="__('Current Password')" />
-            <x-text-input id="update_password_current_password" name="current_password" type="password" class="mt-1 block w-full" autocomplete="current-password" />
-            <x-input-error :messages="$errors->updatePassword->get('current_password')" class="mt-2" />
-        </div>
-
-        <div>
-            <x-input-label for="update_password_password" :value="__('New Password')" />
-            <x-text-input id="update_password_password" name="password" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->updatePassword->get('password')" class="mt-2" />
-        </div>
-
-        <div>
-            <x-input-label for="update_password_password_confirmation" :value="__('Confirm Password')" />
-            <x-text-input id="update_password_password_confirmation" name="password_confirmation" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->updatePassword->get('password_confirmation')" class="mt-2" />
-        </div>
-
-        <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('Save') }}</x-primary-button>
-
-            @if (session('status') === 'password-updated')
-                <p
-                    x-data="{ show: true }"
-                    x-show="show"
-                    x-transition
-                    x-init="setTimeout(() => show = false, 2000)"
-                    class="text-sm text-gray-600"
-                >{{ __('Saved.') }}</p>
-            @endif
+            <button type="submit" class="btn btn-primary">Обновить пароль</button>
         </div>
     </form>
 </section>

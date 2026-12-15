@@ -4,17 +4,33 @@ use App\Http\Controllers\CountryController;
 use App\Http\Controllers\HistoricalFactController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\FriendController;
+use App\Http\Controllers\FeedController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return redirect()->route('countries.index');
 });
 
-// Маршруты для авторизованных пользователей
+Route::get('/dashboard', fn () => redirect()->route('countries.index'));
+
 Route::middleware('auth')->group(function () {
+    Route::get('/feed', [FeedController::class, 'index'])
+        ->name('feed.index');    
+
+    Route::post('/users/{user:username}/friends',
+        [FriendController::class, 'store']
+    )->name('friends.store');
+
+    Route::delete('/users/{user:username}/friends',
+        [FriendController::class, 'destroy']
+    )->name('friends.destroy');
     Route::get('/countries/trashed',
         [CountryController::class, 'trashed']
     )->name('countries.trashed');
+
+    Route::post('/countries/trashed/bulk', [CountryController::class, 'bulkTrash'])
+        ->name('countries.trashed.bulk');
 
     Route::patch('/countries/{id}/restore',
         [CountryController::class, 'restore']
@@ -23,10 +39,6 @@ Route::middleware('auth')->group(function () {
     Route::delete('/countries/{id}/force-delete',
         [CountryController::class, 'forceDelete']
     )->name('countries.force-delete');
-
-    Route::get('/dashboard', function () {
-        return view('dashboard');
-    })->name('dashboard');
 
     Route::get('/profile', [ProfileController::class, 'edit'])
         ->name('profile.edit');
@@ -43,8 +55,11 @@ Route::middleware('auth')->group(function () {
     Route::resource('countries', CountryController::class)
         ->except(['index', 'show']);
 
-    Route::resource('countries.historical-facts', HistoricalFactController::class)
-        ->only(['edit', 'update', 'destroy'])
+    Route::resource(
+        'countries.historical-facts',
+        HistoricalFactController::class
+    )
+        ->only(['create', 'store', 'edit', 'update', 'destroy'])
         ->scoped(['historical_fact' => 'id']);
     Route::get('/users', [UserController::class, 'index'])
         ->name('users.index');

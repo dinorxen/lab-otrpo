@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="{{ mix('css/app.css') }}">
     <script defer src="{{ mix('js/app.js') }}"></script>
 </head>
-<body>
+<body class="@yield('body-class')">
     <header class="site-header">
         <nav class="navbar" data-bs-theme="dark" aria-label="Главная навигация">
             <div class="container">
@@ -17,6 +17,10 @@
                 </a>
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     @auth
+                        <a class="btn btn-outline-light" href="{{ auth()->user()->username ? route('users.countries', auth()->user()) : route('users.countries.id', auth()->user()) }}">Мои страны</a>
+                        <a class="btn btn-outline-light" href="{{ route('feed.index') }}">
+                            Лента друзей
+                        </a>
                         <a class="btn btn-outline-light" href="{{ route('users.index') }}">Пользователи</a>
                         @can('restore-country')
                             <a class="btn btn-outline-light" href="{{ route('countries.trashed') }}">Корзина</a>

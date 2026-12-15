@@ -1,59 +1,31 @@
-<x-guest-layout>
-    <form method="POST" action="{{ route('register') }}">
+@extends('layouts.auth-form')
+
+@section('title', 'Регистрация')
+
+@section('auth-form')
+    <form method="POST" action="{{ route('register') }}" class="d-grid gap-3">
         @csrf
-
-        <!-- Name -->
-        <div>
-            <x-input-label for="name" :value="__('Name')" />
-            <x-text-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" required autofocus autocomplete="name" />
-            <x-input-error :messages="$errors->get('name')" class="mt-2" />
+        <x-account-input name="name" label="Имя" :value="old('name')"
+                         autocomplete="name" maxlength="255" required autofocus />
+        <x-account-input name="username" label="Имя пользователя" :value="old('username')"
+                         hint="Латинские буквы, цифры, дефис или подчёркивание."
+                         autocomplete="username" maxlength="50" required />
+        <x-account-input name="email" label="Электронная почта" type="email" :value="old('email')"
+                         autocomplete="email" maxlength="255" required />
+        <div class="row g-3">
+            <div class="col-sm-6">
+                <x-account-input name="password" label="Пароль" type="password"
+                                 hint="Не менее 8 символов." autocomplete="new-password" required />
+            </div>
+            <div class="col-sm-6">
+                <x-account-input name="password_confirmation" label="Повторите пароль" type="password"
+                                 autocomplete="new-password" required />
+            </div>
         </div>
-
-        <div class="mt-4">
-            <x-input-label for="username" :value="__('Имя пользователя')" />
-            <x-text-input id="username" class="block mt-1 w-full" type="text" name="username"
-                          :value="old('username')" maxlength="50" required autocomplete="username" />
-            <x-input-error :messages="$errors->get('username')" class="mt-2" />
-        </div>
-
-        <!-- Email Address -->
-        <div class="mt-4">
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autocomplete="email" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
-        </div>
-
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="new-password" />
-
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
-
-        <!-- Confirm Password -->
-        <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
-
-            <x-text-input id="password_confirmation" class="block mt-1 w-full"
-                            type="password"
-                            name="password_confirmation" required autocomplete="new-password" />
-
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
-        </div>
-
-        <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('login') }}">
-                {{ __('Already registered?') }}
-            </a>
-
-            <x-primary-button class="ms-4">
-                {{ __('Register') }}
-            </x-primary-button>
-        </div>
+        <button type="submit" class="btn btn-primary py-2">Создать аккаунт</button>
     </form>
-</x-guest-layout>
+
+    <p class="mb-0 mt-4 pt-3 border-top text-center">
+        Уже есть аккаунт? <a href="{{ route('login') }}">Войти</a>
+    </p>
+@endsection

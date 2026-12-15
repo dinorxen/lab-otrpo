@@ -57,7 +57,7 @@ $font-family-sans-serif: Arial, Helvetica, sans-serif;
     display: block;
     width: 100%;
     aspect-ratio: 3 / 2;
-    object-fit: contain;
+    object-fit: cover;
   }
 
   .country-label {
@@ -86,6 +86,24 @@ $card-base-color: color.adjust($color-border, $lightness: 25%);
 
 .site-footer { border-top: 1px solid $color-border; }
 .social-icon { width: 40px; }
+
+.account-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+
+  > main { flex-grow: 1; }
+}
+
+.account-auth { max-width: 34rem; }
+.account-profile { max-width: 62rem; }
+
+.account-panel {
+  background: $color-surface;
+  border: 1px solid rgba($color-border, 0.45);
+  border-radius: 20px;
+  box-shadow: 0 4px 12px rgba(26, 26, 46, 0.08);
+}
 
 .coming-soon {
     border-radius: 20px;

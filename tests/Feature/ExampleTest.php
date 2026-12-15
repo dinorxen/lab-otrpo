@@ -16,4 +16,9 @@ class ExampleTest extends TestCase
 
         $response->assertRedirect(route('countries.index'));
     }
+
+    public function test_the_old_dashboard_address_redirects_to_the_catalog(): void
+    {
+        $this->get('/dashboard')->assertRedirect(route('countries.index'));
+    }
 }

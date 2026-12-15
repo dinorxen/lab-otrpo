@@ -29,6 +29,6 @@ class RegistrationTest extends TestCase
 
         $this->assertAuthenticated();
         $this->assertDatabaseHas('users', ['username' => 'test-user', 'is_admin' => false]);
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('countries.index', absolute: false));
     }
 }

@@ -15,15 +15,30 @@ use Throwable;
 
 class HistoricalFactController extends Controller
 {
+    public function store(Request $request, Country $country): RedirectResponse
+    {
+        $fact = $country->historicalFacts()->make();
+        $this->save($request, $fact);
+
+        return redirect()->to(route('countries.show', $country).'#fact-'.$fact->id)
+            ->with('success', 'Исторический факт добавлен');
+    }
+    public function create(Country $country): View
+    {
+        return view('historical-facts.create', [
+            'country' => $country,
+            'fact' => new HistoricalFact,
+        ]);
+    }
     public function edit(Country $country, HistoricalFact $historicalFact): View
     {
-        Gate::authorize('manage-country', $country);
+        Gate::authorize('manage-fact', $historicalFact);
         return view('historical-facts.form', ['country' => $country, 'fact' => $historicalFact]);
     }
 
     public function update(Request $request, Country $country, HistoricalFact $historicalFact): RedirectResponse
     {
-        Gate::authorize('manage-country', $country);
+        Gate::authorize('manage-fact', $historicalFact);
         $this->save($request, $historicalFact);
 
         return redirect()->to(route('countries.edit', $country).'#saved-country-facts')
@@ -32,7 +47,8 @@ class HistoricalFactController extends Controller
 
     public function destroy(Country $country, HistoricalFact $historicalFact): RedirectResponse
     {
-        Gate::authorize('manage-country', $country);
+        Gate::authorize('manage-fact', $historicalFact);
+
         $photoPath = DB::transaction(function () use ($historicalFact) {
             $fact = HistoricalFact::query()->lockForUpdate()->findOrFail($historicalFact->getKey());
             $fact->delete();
@@ -44,8 +60,11 @@ class HistoricalFactController extends Controller
             Storage::disk('public')->delete($photoPath);
         }
 
-        return redirect()->to(route('countries.edit', $country).'#saved-country-facts')
-            ->with('success', 'Исторический факт удалён');
+        $factsUrl = Gate::allows('manage-country', $country)
+            ? route('countries.edit', $country).'#saved-country-facts'
+            : route('countries.show', $country).'#historical-facts';
+
+        return redirect()->to($factsUrl)->with('success', 'Исторический факт удалён');
     }
 
     private function save(Request $request, HistoricalFact $fact): void
@@ -60,7 +79,9 @@ class HistoricalFactController extends Controller
 
         try {
             $oldPhoto = DB::transaction(function () use ($fact, $data, $photoPath) {
-                $fact = HistoricalFact::query()->lockForUpdate()->findOrFail($fact->getKey());
+                if ($fact->exists) {
+                    $fact = HistoricalFact::query()->lockForUpdate()->findOrFail($fact->getKey());
+                }
 
                 $oldPhoto = null;
                 if ($photoPath !== null) {
