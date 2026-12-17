@@ -62,4 +62,11 @@ class ProfileController extends Controller
 
         return Redirect::to('/');
     }
+
+    public function createToken(Request $request)
+    {
+        $token = $request->user()->createToken('Postman')->accessToken;
+
+        return back()->with('api_token', $token);
+    }
 }

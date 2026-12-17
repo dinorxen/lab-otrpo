@@ -40,9 +40,12 @@ Route::middleware('auth')->group(function () {
         [CountryController::class, 'forceDelete']
     )->name('countries.force-delete');
 
+    Route::post('/profile/token', [ProfileController::class, 'createToken'])
+        ->name('profile.token');
+
     Route::get('/profile', [ProfileController::class, 'edit'])
         ->name('profile.edit');
-
+    
     Route::patch('/profile', [ProfileController::class, 'update'])
         ->name('profile.update');
 
